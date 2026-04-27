@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Mental models for prompting</title>
+<meta name="description" content="Essential mental models to improve your LLM interactions and prompt engineering effectiveness"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.7;
+    color: #1a1a1a;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    background: #fff;
+  }
+  /* Credit banner */
+  .credit-banner {
+    background: #f0f4ff;
+    border: 1px solid #c7d7ff;
+    border-radius: 6px;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 2.5rem;
+    font-size: 0.9rem;
+    color: #444;
+  }
+  .credit-banner a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .credit-banner a:hover { text-decoration: underline; }
+
+  /* Page title & meta */
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+  }
+  .meta {
+    color: #666;
+    font-size: 0.875rem;
+    margin-bottom: 2rem;
+  }
+  .meta span { margin-right: 1rem; }
+
+  /* Table of Contents */
+  .toc-box {
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .toc-box h2 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin: 0 0 0.75rem 0;
+    border: none;
+    padding: 0;
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc-list .toc-list {
+    padding-left: 1rem;
+    margin-top: 0.1rem;
+  }
+  .toc-item {
+    margin: 0;
+    padding: 0;
+  }
+  .toc-item a {
+    display: block;
+    padding: 0.18rem 0;
+    color: #374151;
+    text-decoration: none;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    transition: color 0.15s;
+  }
+  .toc-item.toc-depth-2 > a {
+    font-weight: 600;
+    color: #111;
+  }
+  .toc-item.toc-depth-3 > a {
+    color: #555;
+    font-size: 0.84rem;
+  }
+  .toc-item a:hover { color: #2563eb; }
+
+  /* Headings */
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    border-bottom: 2px solid #e5e7eb;
+    padding-bottom: 0.4rem;
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-top: 1.8rem;
+    margin-bottom: 0.6rem;
+  }
+  p { margin: 0.75rem 0; }
+
+  /* Code blocks with copy button */
+  .code-wrapper {
+    position: relative;
+    margin: 1rem 0;
+  }
+  pre.markdown-codeblock {
+    background: #f6f8fa;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    padding-right: 3.5rem;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    margin: 0;
+  }
+  pre.markdown-codeblock code {
+    background: none;
+    padding: 0;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: inherit;
+    color: #24292e;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.72rem;
+    font-family: inherit;
+    color: #555;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    line-height: 1;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+    color: #111;
+  }
+  .copy-btn.copied {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+  .copy-btn svg {
+    flex-shrink: 0;
+  }
+
+  /* Inline code */
+  code {
+    background: #f3f4f6;
+    padding: 0.15em 0.4em;
+    border-radius: 3px;
+    font-size: 0.875em;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  ul, ol { padding-left: 1.5rem; margin: 0.75rem 0; }
+  li { margin: 0.3rem 0; }
+  a { color: #2563eb; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { font-weight: 600; }
+
+  /* Hide heading anchor icon spans from original HTML */
+  h2 .relative.inline-block,
+  h3 .relative.inline-block {
+    display: inline;
+  }
+  h2 .relative.inline-block span.absolute,
+  h3 .relative.inline-block span.absolute {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="credit-banner">
+  Originally published on <a href="https://memo.d.foundation/" target="_blank" rel="noopener noreferrer">memo.d.foundation</a> &mdash;
+  <a href="https://memo.d.foundation/prompt/mental-models" target="_blank" rel="noopener noreferrer">View original page</a>
+</div>
+
+<h1>Mental models for prompting</h1>
+<div class="meta">
+  <span>By tieubao</span>
+  <span>2025-01-06</span>
+  <span>Tags: mental-models, llm, prompting, thinking-tools, decision-making</span>
+</div>
+
+<nav class="toc-box" aria-label="Table of contents">
+  <h2>Table of contents</h2>
+  <ul class="toc-list">
+  <li class="toc-item toc-depth-2">
+    <a href="#foundational-thinking-tools">Foundational thinking tools</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#circle-of-competence">Circle of competence</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#the-map-is-not-the-territory">The map is not the territory</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#occams-razor">Occam's razor</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#second-order-thinking">Second-order thinking</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#probabilistic-thinking">Probabilistic thinking</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#thought-experiment">Thought experiment</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#problem-analysis-frameworks">Problem analysis frameworks</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#first-principles-thinking">First principles thinking</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#backward-chaining">Backward chaining</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#inversion-principle">Inversion principle</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#5-whys-analysis">5 Whys analysis</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#mece-framework">MECE framework</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#swot-analysis">SWOT analysis</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#pre-mortem-analysis">Pre-mortem analysis</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#decision-making-models">Decision-making models</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#comparative-advantage">Comparative advantage</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#decision-matrix">Decision matrix</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#margin-of-safety">Margin of safety</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#ooda-loop">OODA loop</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#diversification">Diversification</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#force-field-analysis">Force field analysis</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#creative-and-strategic-thinking">Creative and strategic thinking</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#blue-ocean-strategy">Blue Ocean strategy</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#scamper-technique">SCAMPER technique</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#lateral-thinking">Lateral thinking</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#six-thinking-hats">Six thinking hats</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#jobs-to-be-done">Jobs-to-be-done</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#human-psychology-and-behavior">Human psychology and behavior</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#confirmation-bias">Confirmation bias</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#anchoring">Anchoring</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#loss-aversion">Loss aversion</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#social-proof">Social proof</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#survivorship-bias">Survivorship bias</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#status-quo-bias">Status quo bias</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#commitment-and-consistency-bias">Commitment and consistency bias</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#hyperbolic-discounting">Hyperbolic discounting</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#illusion-of-control">Illusion of control</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#mere-exposure-effect">Mere-exposure effect</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#hanlons-razor">Hanlon's razor</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#narrative-instinct">Narrative instinct</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#first-conclusion-bias">First-conclusion bias</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#hindsight-bias">Hindsight bias</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#systems-and-complexity">Systems and complexity</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#feedback-loops">Feedback loops</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#network-effects">Network effects</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#economies-of-scale">Economies of scale</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#bottlenecks">Bottlenecks</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#supply-and-demand">Supply and demand</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#incentive-analysis">Incentive analysis</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#game-theory">Game theory</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#communication-and-influence">Communication and influence</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#signaling-theory">Signaling theory</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#norm-of-reciprocity">Norm of reciprocity</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#common-knowledge">Common knowledge</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#tribalism">Tribalism</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#learning-and-adaptation">Learning and adaptation</a>
+<ul class="toc-list">
+  <li class="toc-item toc-depth-3">
+    <a href="#classical-conditioning">Classical conditioning</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#operant-conditioning">Operant conditioning</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#normal-distribution">Normal distribution</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#redundancy">Redundancy</a>
+  </li>
+  <li class="toc-item toc-depth-3">
+    <a href="#scarcity">Scarcity</a>
+  </li>
+</ul>
+  </li>
+  <li class="toc-item toc-depth-2">
+    <a href="#how-to-apply-these-models">How to apply these models</a>
+  </li>
+</ul>
+</nav>
+
+<p><strong>Mental models are thinking frameworks that can dramatically improve your prompting effectiveness by helping you structure problems and guide AI reasoning.</strong></p>
+<p>Mental models are simplified representations of how the world works. They're cognitive shortcuts that help us understand complex situations, make decisions, and predict outcomes. In the context of LLM prompting, these frameworks help you structure problems more effectively, anticipate AI responses, and design prompts that leverage proven thinking patterns.</p>
+<p>Understanding and applying these models consciously can transform how you interact with LLMs by giving you a toolkit of proven reasoning approaches to draw from.</p>
+<h2 id="foundational-thinking-tools"><div class="relative inline-block group cursor-pointer" data-heading-id="foundational-thinking-tools">Foundational thinking tools<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Foundational thinking tools" title="Link to section Foundational thinking tools"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="circle-of-competence"><div class="relative inline-block group cursor-pointer" data-heading-id="circle-of-competence">Circle of competence<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Circle of competence" title="Link to section Circle of competence"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Your personal sphere of expertise where your knowledge and skills are concentrated and your judgments are reliable.</p>
+<p>When prompting about complex topics, explicitly define the boundaries of what you know and don't know. Ask the AI to help you identify when you're venturing outside your expertise.</p>
+<pre class="markdown-codeblock"><code>For [complex topic]:
+- What falls clearly within my area of expertise?
+- Where am I approaching the limits of my knowledge?
+- What assumptions am I making that might be wrong?
+- Where should I seek expert input instead of relying on my judgment?
+</code></pre>
+<h3 id="the-map-is-not-the-territory"><div class="relative inline-block group cursor-pointer" data-heading-id="the-map-is-not-the-territory">The map is not the territory<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section The map is not the territory" title="Link to section The map is not the territory"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Our mental models and representations of reality are not the same as reality itself.</p>
+<p>Remind the AI that models, frameworks, and theories are simplifications. Ask it to consider what might be missing from any conceptual framework.</p>
+<pre class="markdown-codeblock"><code>When analyzing [situation] using [framework]:
+- What aspects of reality might this model be oversimplifying?
+- What important details could we be missing?
+- How might the real situation differ from our theoretical understanding?
+- What would we need to observe to test if our model matches reality?
+</code></pre>
+<h3 id="occams-razor"><div class="relative inline-block group cursor-pointer" data-heading-id="occams-razor">Occam's razor<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Occam&#x27;s razor" title="Link to section Occam&#x27;s razor"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>When faced with competing explanations, the simplest one that accounts for the facts is usually correct.</p>
+<p>Ask the AI to identify the simplest explanation first, then explore when complexity might be necessary.</p>
+<pre class="markdown-codeblock"><code>For [complex problem]:
+- What's the simplest explanation that accounts for the key facts?
+- What assumptions does this simple explanation make?
+- When might we need a more complex explanation?
+- Are we adding unnecessary complexity to our solution?
+</code></pre>
+<h3 id="second-order-thinking"><div class="relative inline-block group cursor-pointer" data-heading-id="second-order-thinking">Second-order thinking<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Second-order thinking" title="Link to section Second-order thinking"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Going beyond immediate consequences to consider the ripple effects and long-term implications of decisions.</p>
+<p>Always ask the AI to think beyond first-order effects. This reveals unintended consequences and helps with strategic planning.</p>
+<pre class="markdown-codeblock"><code>For [decision/action], analyze:
+- What are the immediate, obvious consequences?
+- Then what happens? What are the second-order effects?
+- How might others respond to our action?
+- What could this lead to 6 months or 2 years from now?
+- What unintended consequences should we prepare for?
+</code></pre>
+<h3 id="probabilistic-thinking"><div class="relative inline-block group cursor-pointer" data-heading-id="probabilistic-thinking">Probabilistic thinking<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Probabilistic thinking" title="Link to section Probabilistic thinking"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Navigating uncertainty by thinking in terms of likelihood rather than certainties.</p>
+<p>Ask the AI to express confidence levels and consider multiple scenarios rather than giving definitive answers.</p>
+<pre class="markdown-codeblock"><code>Instead of asking "Will this work?", ask:
+- What's the probability this approach succeeds?
+- What are the different scenarios and their likelihood?
+- What would increase or decrease these probabilities?
+- How should we prepare for the most likely outcomes?
+- What's our confidence level and what could change it?
+</code></pre>
+<h3 id="thought-experiment"><div class="relative inline-block group cursor-pointer" data-heading-id="thought-experiment">Thought experiment<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Thought experiment" title="Link to section Thought experiment"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Creating simplified models of reality to test ideas and explore implications without real-world constraints.</p>
+<p>Use thought experiments to explore scenarios safely and reveal hidden assumptions in your thinking.</p>
+<pre class="markdown-codeblock"><code>Create a thought experiment for [concept]:
+- If we took this idea to its logical extreme, what would happen?
+- What if the opposite were true?
+- How would this work in a completely different context?
+- What would an alien observer conclude about this situation?
+</code></pre>
+<h2 id="problem-analysis-frameworks"><div class="relative inline-block group cursor-pointer" data-heading-id="problem-analysis-frameworks">Problem analysis frameworks<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Problem analysis frameworks" title="Link to section Problem analysis frameworks"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="first-principles-thinking"><div class="relative inline-block group cursor-pointer" data-heading-id="first-principles-thinking">First principles thinking<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section First principles thinking" title="Link to section First principles thinking"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Breaking down complex problems into fundamental truths and building solutions from the ground up.</p>
+<p>Ask the AI to deconstruct problems to their basic elements before proposing solutions. This bypasses assumptions and conventional wisdom.</p>
+<pre class="markdown-codeblock"><code>Break down [problem] to first principles:
+- What are the fundamental truths we know for certain?
+- What assumptions are we making that might not be true?
+- If we started from scratch, what would we build?
+</code></pre>
+<h3 id="backward-chaining"><div class="relative inline-block group cursor-pointer" data-heading-id="backward-chaining">Backward chaining<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Backward chaining" title="Link to section Backward chaining"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Working backward from your desired outcome to determine the steps needed to get there.</p>
+<p>Start your prompts by defining the end goal, then ask the AI to work backwards through necessary steps. This prevents meandering responses and ensures goal-oriented thinking.</p>
+<pre class="markdown-codeblock"><code>Goal: Launch a successful product in 6 months
+Work backwards: What are the key milestones needed to achieve this?
+Start with launch day and trace back to today.
+</code></pre>
+<h3 id="inversion-principle"><div class="relative inline-block group cursor-pointer" data-heading-id="inversion-principle">Inversion principle<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Inversion principle" title="Link to section Inversion principle"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Looking at problems backward by considering what could go wrong instead of what could go right.</p>
+<p>Ask the AI to identify what could go wrong, failure points, or what NOT to do before providing solutions. This surfaces edge cases and strengthens recommendations.</p>
+<pre class="markdown-codeblock"><code>Before recommending a marketing strategy, first identify:
+- What marketing approaches have failed spectacularly for similar products?
+- What assumptions could be completely wrong?
+- What would guarantee this campaign fails?
+</code></pre>
+<h3 id="5-whys-analysis"><div class="relative inline-block group cursor-pointer" data-heading-id="5-whys-analysis">5 Whys analysis<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section 5 Whys analysis" title="Link to section 5 Whys analysis"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A root cause analysis technique that asks "why" repeatedly to drill down to the core issue.</p>
+<p>Use this to get the AI to dig deeper into problems rather than addressing surface symptoms.</p>
+<pre class="markdown-codeblock"><code>Apply 5 Whys to [problem]:
+- Why does this problem occur?
+- Why does that cause happen?
+- Continue asking "why" until you reach the root cause
+- What solution addresses this fundamental cause?
+</code></pre>
+<h3 id="mece-framework"><div class="relative inline-block group cursor-pointer" data-heading-id="mece-framework">MECE framework<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section MECE framework" title="Link to section MECE framework"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Mutually Exclusive, Collectively Exhaustive - a way to organize information without gaps or overlaps.</p>
+<p>Ask the AI to structure analysis so all possibilities are covered without redundancy. This ensures comprehensive thinking.</p>
+<pre class="markdown-codeblock"><code>Organize all aspects of [problem] using MECE:
+- Create categories that don't overlap
+- Ensure all possibilities are covered
+- What solution emerges from this complete picture?
+</code></pre>
+<h3 id="swot-analysis"><div class="relative inline-block group cursor-pointer" data-heading-id="swot-analysis">SWOT analysis<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section SWOT analysis" title="Link to section SWOT analysis"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A framework for evaluating Strengths, Weaknesses, Opportunities, and Threats in any situation.</p>
+<p>Use SWOT to get comprehensive situational analysis from the AI. This provides a structured way to examine all angles of a problem or opportunity.</p>
+<pre class="markdown-codeblock"><code>Analyze [topic] using SWOT framework:
+- 3 key strengths we can leverage
+- 3 critical weaknesses to address
+- 3 biggest opportunities to pursue
+- 3 major threats to mitigate
+</code></pre>
+<h3 id="pre-mortem-analysis"><div class="relative inline-block group cursor-pointer" data-heading-id="pre-mortem-analysis">Pre-mortem analysis<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Pre-mortem analysis" title="Link to section Pre-mortem analysis"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Imagining failure before it happens to identify and prevent potential problems.</p>
+<p>Ask the AI to assume failure and work backward to identify risks. This is more effective than traditional risk assessment.</p>
+<pre class="markdown-codeblock"><code>Imagine [project] failed completely after one year:
+- What are the 5 most likely reasons it failed?
+- What early warning signs would we have seen?
+- What specific actions prevent each failure mode?
+</code></pre>
+<h2 id="decision-making-models"><div class="relative inline-block group cursor-pointer" data-heading-id="decision-making-models">Decision-making models<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Decision-making models" title="Link to section Decision-making models"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="comparative-advantage"><div class="relative inline-block group cursor-pointer" data-heading-id="comparative-advantage">Comparative advantage<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Comparative advantage" title="Link to section Comparative advantage"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The ability to perform a particular activity more efficiently than alternatives, even if not the absolute best at it.</p>
+<p>When asking for recommendations, have the AI compare options based on relative strengths rather than absolute qualities. This reveals which choice excels in specific contexts.</p>
+<pre class="markdown-codeblock"><code>Don't just rank these tools by overall quality.
+Tell me what each tool is uniquely best at and when I should choose each one.
+</code></pre>
+<h3 id="decision-matrix"><div class="relative inline-block group cursor-pointer" data-heading-id="decision-matrix">Decision matrix<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Decision matrix" title="Link to section Decision matrix"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A systematic way to evaluate multiple options against weighted criteria.</p>
+<p>Use this when the AI needs to compare complex alternatives with multiple factors.</p>
+<pre class="markdown-codeblock"><code>Create a decision matrix for [decision]:
+- List 3-5 key criteria and their importance weights
+- Score each option on each criterion
+- Which option has the highest weighted score?
+- What does this reveal about the trade-offs?
+</code></pre>
+<h3 id="margin-of-safety"><div class="relative inline-block group cursor-pointer" data-heading-id="margin-of-safety">Margin of safety<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Margin of safety" title="Link to section Margin of safety"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Building in buffers to account for uncertainty and potential errors.</p>
+<p>Ask the AI to include contingencies, backup plans, and confidence levels. This builds robustness into recommendations and acknowledges uncertainty.</p>
+<pre class="markdown-codeblock"><code>Provide your recommendation plus:
+- A backup plan if this fails
+- Your confidence level (1-10)
+- What could change your recommendation
+</code></pre>
+<h3 id="ooda-loop"><div class="relative inline-block group cursor-pointer" data-heading-id="ooda-loop">OODA loop<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section OODA loop" title="Link to section OODA loop"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Observe, Orient, Decide, Act - a rapid decision-making cycle for dynamic situations.</p>
+<p>Apply this for fast-moving situations requiring quick adaptation.</p>
+<pre class="markdown-codeblock"><code>Apply OODA loop to [situation]:
+- Observe: What's happening right now?
+- Orient: How does this change our understanding?
+- Decide: What's our best move given current conditions?
+- Act: What's the immediate next step?
+</code></pre>
+<h3 id="diversification"><div class="relative inline-block group cursor-pointer" data-heading-id="diversification">Diversification<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Diversification" title="Link to section Diversification"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Spreading resources across multiple options to reduce exposure to any single risk.</p>
+<p>For any strategy or approach, ask the AI to spread risk across multiple methods rather than betting everything on one approach.</p>
+<pre class="markdown-codeblock"><code>Don't give me one perfect solution.
+Give me 3-4 different approaches that work through different mechanisms,
+so if one fails, the others still succeed.
+</code></pre>
+<h3 id="force-field-analysis"><div class="relative inline-block group cursor-pointer" data-heading-id="force-field-analysis">Force field analysis<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Force field analysis" title="Link to section Force field analysis"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A method for analyzing the forces supporting and opposing a proposed change.</p>
+<p>Ask the AI to identify driving and restraining forces when evaluating any change or decision. This reveals what needs to be strengthened or weakened.</p>
+<pre class="markdown-codeblock"><code>For [proposed change], map out:
+- 3 forces pushing toward this change
+- 3 forces resisting this change
+- How to strengthen drivers and weaken resistors
+</code></pre>
+<h2 id="creative-and-strategic-thinking"><div class="relative inline-block group cursor-pointer" data-heading-id="creative-and-strategic-thinking">Creative and strategic thinking<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Creative and strategic thinking" title="Link to section Creative and strategic thinking"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="blue-ocean-strategy"><div class="relative inline-block group cursor-pointer" data-heading-id="blue-ocean-strategy">Blue Ocean strategy<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Blue Ocean strategy" title="Link to section Blue Ocean strategy"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Finding uncontested market spaces by creating new demand rather than competing in existing markets.</p>
+<p>Ask the AI to identify unexplored opportunities rather than competitive improvements. This generates breakthrough thinking.</p>
+<pre class="markdown-codeblock"><code>Identify Blue Ocean opportunities in [industry]:
+- What customer needs are completely unmet?
+- What would eliminate the need to choose between existing options?
+- What new value could we create that doesn't exist today?
+</code></pre>
+<h3 id="scamper-technique"><div class="relative inline-block group cursor-pointer" data-heading-id="scamper-technique">SCAMPER technique<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section SCAMPER technique" title="Link to section SCAMPER technique"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A creative thinking method using Substitute, Combine, Adapt, Modify, Put to other uses, Eliminate, Reverse.</p>
+<p>Use SCAMPER to generate systematic creative alternatives when the AI needs to think beyond obvious solutions.</p>
+<pre class="markdown-codeblock"><code>Apply SCAMPER to improve [product/service]:
+- Substitute: What can be substituted?
+- Combine: What can be combined?
+- Adapt: What can be adapted from elsewhere?
+- Modify: What can be magnified or minimized?
+- Put to other uses: What other uses are possible?
+- Eliminate: What can be removed?
+- Reverse: What can be rearranged or reversed?
+</code></pre>
+<h3 id="lateral-thinking"><div class="relative inline-block group cursor-pointer" data-heading-id="lateral-thinking">Lateral thinking<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Lateral thinking" title="Link to section Lateral thinking"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Approaching problems from unexpected angles to generate creative solutions.</p>
+<p>Ask the AI to make non-obvious connections and explore unconventional approaches.</p>
+<pre class="markdown-codeblock"><code>Use lateral thinking for [problem]:
+- What would someone from a completely different field do?
+- What if we did the exact opposite of conventional wisdom?
+- What random word or concept could inspire a solution?
+</code></pre>
+<h3 id="six-thinking-hats"><div class="relative inline-block group cursor-pointer" data-heading-id="six-thinking-hats">Six thinking hats<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Six thinking hats" title="Link to section Six thinking hats"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A method for exploring different perspectives: facts, emotions, caution, optimism, creativity, and process.</p>
+<p>Structure AI analysis to systematically examine all angles of complex issues.</p>
+<pre class="markdown-codeblock"><code>Analyze [issue] using six thinking hats:
+- White hat: What facts do we know?
+- Red hat: What do our emotions/intuition tell us?
+- Black hat: What could go wrong?
+- Yellow hat: What are the benefits and opportunities?
+- Green hat: What creative alternatives exist?
+- Blue hat: How should we approach this overall?
+</code></pre>
+<h3 id="jobs-to-be-done"><div class="relative inline-block group cursor-pointer" data-heading-id="jobs-to-be-done">Jobs-to-be-done<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Jobs-to-be-done" title="Link to section Jobs-to-be-done"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A framework focusing on what customers are really trying to accomplish when they use a product or service.</p>
+<p>Frame product or service questions around the underlying job customers need done. This reveals true value propositions and improvement opportunities.</p>
+<pre class="markdown-codeblock"><code>From the customer's perspective:
+- What job are they really hiring [product/service] to do?
+- What alternatives do they currently use for this job?
+- What would make our solution dramatically better at this job?
+</code></pre>
+<h2 id="human-psychology-and-behavior"><div class="relative inline-block group cursor-pointer" data-heading-id="human-psychology-and-behavior">Human psychology and behavior<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Human psychology and behavior" title="Link to section Human psychology and behavior"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="confirmation-bias"><div class="relative inline-block group cursor-pointer" data-heading-id="confirmation-bias">Confirmation bias<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Confirmation bias" title="Link to section Confirmation bias"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The tendency to search for, interpret, and recall information that confirms our pre-existing beliefs.</p>
+<p>Actively ask the AI to challenge your assumptions and seek disconfirming evidence.</p>
+<pre class="markdown-codeblock"><code>I believe [position]. Help me stress-test this by:
+- What evidence would prove me wrong?
+- What are the strongest arguments against this position?
+- What am I not considering that might change my view?
+- Where might I be cherry-picking supportive evidence?
+</code></pre>
+<h3 id="anchoring"><div class="relative inline-block group cursor-pointer" data-heading-id="anchoring">Anchoring<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Anchoring" title="Link to section Anchoring"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Over-relying on the first piece of information encountered when making decisions.</p>
+<p>Deliberately provide multiple starting points or ask the AI to generate alternatives before settling on an approach. This prevents fixation on the first solution.</p>
+<pre class="markdown-codeblock"><code>Generate 5 completely different approaches to this problem first.
+Don't anchor on any single solution - explore the full range.
+Then evaluate which is actually best.
+</code></pre>
+<h3 id="loss-aversion"><div class="relative inline-block group cursor-pointer" data-heading-id="loss-aversion">Loss aversion<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Loss aversion" title="Link to section Loss aversion"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>People's tendency to prefer avoiding losses over acquiring equivalent gains.</p>
+<p>People hate losing things more than they like gaining equivalent value. Frame your prompts to highlight what people might lose by not acting.</p>
+<pre class="markdown-codeblock"><code>Don't just show the benefits of this change.
+What will people lose if they stick with the status quo?
+What opportunities are slipping away right now?
+</code></pre>
+<h3 id="social-proof"><div class="relative inline-block group cursor-pointer" data-heading-id="social-proof">Social proof<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Social proof" title="Link to section Social proof"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>People tend to follow the behavior of others, especially in uncertain situations.</p>
+<p>When analyzing human behavior or designing solutions, consider how social dynamics influence decisions.</p>
+<pre class="markdown-codeblock"><code>For [behavior/decision]:
+- What social signals are influencing this choice?
+- How does group behavior affect individual decisions here?
+- What would happen if social proof pointed in a different direction?
+- How can we leverage or counteract social proof effects?
+</code></pre>
+<h3 id="survivorship-bias"><div class="relative inline-block group cursor-pointer" data-heading-id="survivorship-bias">Survivorship bias<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Survivorship bias" title="Link to section Survivorship bias"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Focusing only on successful examples while ignoring failures that aren't visible.</p>
+<p>Explicitly ask for both successful and failed examples when seeking insights. This reveals the full picture rather than cherry-picked success stories.</p>
+<pre class="markdown-codeblock"><code>Show me companies that succeeded AND failed with this approach.
+What separates the winners from the losers?
+What patterns emerge from both groups?
+</code></pre>
+<h3 id="status-quo-bias"><div class="relative inline-block group cursor-pointer" data-heading-id="status-quo-bias">Status quo bias<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Status quo bias" title="Link to section Status quo bias"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Preferring things to stay the same by doing nothing or maintaining current decisions.</p>
+<p>Challenge the AI to question existing approaches and consider radical alternatives. Force it to think beyond incremental improvements.</p>
+<pre class="markdown-codeblock"><code>Assume our current approach is fundamentally broken.
+If you had to completely reinvent this from scratch, what would you do?
+Challenge every assumption we're making.
+</code></pre>
+<h3 id="commitment-and-consistency-bias"><div class="relative inline-block group cursor-pointer" data-heading-id="commitment-and-consistency-bias">Commitment and consistency bias<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Commitment and consistency bias" title="Link to section Commitment and consistency bias"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The desire to be and appear consistent with what we have already done or decided.</p>
+<p>When people make commitments, they'll act consistently with them. Use this in prompts about behavior change or getting buy-in.</p>
+<pre class="markdown-codeblock"><code>How can we get stakeholders to publicly commit to this approach?
+What small initial commitments lead naturally to larger ones?
+</code></pre>
+<h3 id="hyperbolic-discounting"><div class="relative inline-block group cursor-pointer" data-heading-id="hyperbolic-discounting">Hyperbolic discounting<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Hyperbolic discounting" title="Link to section Hyperbolic discounting"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The tendency to prefer smaller immediate rewards over larger future rewards.</p>
+<p>When the AI is evaluating trade-offs involving time, remind it that people heavily discount future benefits. Frame immediate benefits prominently.</p>
+<pre class="markdown-codeblock"><code>Present this long-term strategy by emphasizing the immediate wins people will see in week 1.
+How can we make future benefits feel more tangible today?
+</code></pre>
+<h3 id="illusion-of-control"><div class="relative inline-block group cursor-pointer" data-heading-id="illusion-of-control">Illusion of control<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Illusion of control" title="Link to section Illusion of control"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The tendency to overestimate our ability to control events and outcomes.</p>
+<p>People overestimate their ability to control outcomes. When prompting about planning, ask the AI to identify what's actually controllable versus what isn't.</p>
+<pre class="markdown-codeblock"><code>Separate this plan into:
+- What we can directly control
+- What we can influence but not control
+- What is completely outside our influence
+</code></pre>
+<h3 id="mere-exposure-effect"><div class="relative inline-block group cursor-pointer" data-heading-id="mere-exposure-effect">Mere-exposure effect<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Mere-exposure effect" title="Link to section Mere-exposure effect"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A psychological phenomenon where people develop preferences for things they're familiar with.</p>
+<p>Repeated exposure creates familiarity and preference. Use this when asking about communication strategies or adoption tactics.</p>
+<pre class="markdown-codeblock"><code>How can we increase exposure to this idea without being pushy?
+What's the minimum effective dose of repetition to build familiarity?
+</code></pre>
+<h3 id="hanlons-razor"><div class="relative inline-block group cursor-pointer" data-heading-id="hanlons-razor">Hanlon's razor<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Hanlon&#x27;s razor" title="Link to section Hanlon&#x27;s razor"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Never attribute to malice what can be adequately explained by stupidity or incompetence.</p>
+<p>When analyzing problems involving people, ask the AI to consider simpler explanations before assuming bad intentions.</p>
+<pre class="markdown-codeblock"><code>When [person/organization] did [problematic action]:
+- What incompetence or misunderstanding could explain this?
+- What systemic issues might have caused this outcome?
+- What would we assume if we gave them the benefit of the doubt?
+- When might malice actually be the better explanation?
+</code></pre>
+<h3 id="narrative-instinct"><div class="relative inline-block group cursor-pointer" data-heading-id="narrative-instinct">Narrative instinct<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Narrative instinct" title="Link to section Narrative instinct"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Humans are naturally drawn to stories and will create narratives to make sense of events.</p>
+<p>Frame requests in story form and ask the AI to consider the narratives people tell themselves.</p>
+<pre class="markdown-codeblock"><code>Create a narrative framework for [situation]:
+- What story do the key players tell themselves about what's happening?
+- How does this narrative influence their behavior?
+- What alternative stories could we tell that might be more accurate?
+- How can we craft a compelling narrative for our desired outcome?
+</code></pre>
+<h3 id="first-conclusion-bias"><div class="relative inline-block group cursor-pointer" data-heading-id="first-conclusion-bias">First-conclusion bias<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section First-conclusion bias" title="Link to section First-conclusion bias"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The tendency to accept the first explanation that comes to mind and stop searching for alternatives.</p>
+<p>Explicitly ask the AI to generate multiple explanations before settling on one.</p>
+<pre class="markdown-codeblock"><code>For [problem/situation]:
+- Generate 5 different possible explanations
+- Don't let me settle on the first one that sounds reasonable
+- What would I conclude if the obvious explanation were wrong?
+- What alternative perspectives should I consider?
+</code></pre>
+<h3 id="hindsight-bias"><div class="relative inline-block group cursor-pointer" data-heading-id="hindsight-bias">Hindsight bias<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Hindsight bias" title="Link to section Hindsight bias"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The tendency to perceive past events as more predictable than they were at the time.</p>
+<p>When analyzing past decisions, ask the AI to reconstruct what was knowable at the time.</p>
+<pre class="markdown-codeblock"><code>Analyzing [past decision/event]:
+- What information was actually available when this decision was made?
+- What seemed uncertain or risky at the time?
+- What would a reasonable person have concluded with only that information?
+- How does knowing the outcome change how we view the original decision?
+</code></pre>
+<h2 id="systems-and-complexity"><div class="relative inline-block group cursor-pointer" data-heading-id="systems-and-complexity">Systems and complexity<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Systems and complexity" title="Link to section Systems and complexity"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="feedback-loops"><div class="relative inline-block group cursor-pointer" data-heading-id="feedback-loops">Feedback loops<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Feedback loops" title="Link to section Feedback loops"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Systems where outputs influence inputs, creating reinforcing or balancing cycles.</p>
+<p>Ask the AI to identify feedback loops in any system you're analyzing, as they often drive unexpected behavior.</p>
+<pre class="markdown-codeblock"><code>In [system/situation]:
+- What feedback loops are operating here?
+- Which loops are reinforcing (amplifying) and which are balancing?
+- What happens if we strengthen or weaken these loops?
+- What unintended feedback loops might our intervention create?
+</code></pre>
+<h3 id="network-effects"><div class="relative inline-block group cursor-pointer" data-heading-id="network-effects">Network effects<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Network effects" title="Link to section Network effects"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The phenomenon where a product or service becomes more valuable as more people use it.</p>
+<p>The value increases as more people use something. When evaluating platforms, communities, or viral strategies, ask about network dynamics.</p>
+<pre class="markdown-codeblock"><code>How does this become more valuable as more people participate?
+What's the minimum viable network size for this to work?
+How do we reach the tipping point?
+</code></pre>
+<h3 id="economies-of-scale"><div class="relative inline-block group cursor-pointer" data-heading-id="economies-of-scale">Economies of scale<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Economies of scale" title="Link to section Economies of scale"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Cost advantages that businesses obtain due to their scale of operation.</p>
+<p>Larger operations become more efficient per unit. Use this when evaluating growth strategies or operational decisions.</p>
+<pre class="markdown-codeblock"><code>At what scale does this approach become dramatically more efficient?
+What are the fixed costs we need to spread across more units?
+How does our cost structure change as we grow?
+</code></pre>
+<h3 id="bottlenecks"><div class="relative inline-block group cursor-pointer" data-heading-id="bottlenecks">Bottlenecks<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Bottlenecks" title="Link to section Bottlenecks"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The point in a system that limits overall performance, like the narrowest part of a bottle limiting flow.</p>
+<p>Focus AI analysis on identifying and addressing the true constraints rather than optimizing non-limiting factors.</p>
+<pre class="markdown-codeblock"><code>For [process/system]:
+- Where is the bottleneck that limits overall performance?
+- What happens if we optimize other parts while ignoring the bottleneck?
+- How would addressing the bottleneck change the entire system?
+- What would become the new bottleneck if we fixed the current one?
+</code></pre>
+<h3 id="supply-and-demand"><div class="relative inline-block group cursor-pointer" data-heading-id="supply-and-demand">Supply and demand<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Supply and demand" title="Link to section Supply and demand"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>An economic model where price is determined by the relationship between availability and desire for a product.</p>
+<p>Market dynamics determine pricing and availability. Apply this to any resource allocation or pricing question.</p>
+<pre class="markdown-codeblock"><code>What drives demand for this solution?
+How elastic is the demand - how much does price sensitivity matter?
+What constraints limit supply?
+</code></pre>
+<h3 id="incentive-analysis"><div class="relative inline-block group cursor-pointer" data-heading-id="incentive-analysis">Incentive analysis<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Incentive analysis" title="Link to section Incentive analysis"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Understanding what motivates behavior and decision-making in individuals and organizations.</p>
+<p>Ask the AI to analyze underlying motivations in any situation involving people or organizations. This reveals why things happen and how to influence them.</p>
+<pre class="markdown-codeblock"><code>Before recommending solutions, map out:
+- What incentives drive each stakeholder's behavior?
+- How might these incentives create unintended consequences?
+- How can we align everyone's incentives with our desired outcome?
+</code></pre>
+<h3 id="game-theory"><div class="relative inline-block group cursor-pointer" data-heading-id="game-theory">Game theory<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Game theory" title="Link to section Game theory"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The study of strategic decision-making between rational actors with competing interests.</p>
+<p>Frame multi-party situations as strategic games to get better analysis of likely outcomes. This helps predict how different players will respond.</p>
+<pre class="markdown-codeblock"><code>Analyze this as a strategic game:
+- Who are the players and what do they each want?
+- What moves can each player make?
+- How will each player likely respond to our strategy?
+</code></pre>
+<h2 id="communication-and-influence"><div class="relative inline-block group cursor-pointer" data-heading-id="communication-and-influence">Communication and influence<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Communication and influence" title="Link to section Communication and influence"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="signaling-theory"><div class="relative inline-block group cursor-pointer" data-heading-id="signaling-theory">Signaling theory<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Signaling theory" title="Link to section Signaling theory"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>How people communicate information through actions, especially when interests may conflict.</p>
+<p>Ask the AI to consider what signals are being sent and received in communication scenarios. Actions often communicate more than words.</p>
+<pre class="markdown-codeblock"><code>Analyze both the explicit message and implicit signals:
+- What does this action communicate beyond its stated purpose?
+- How might different audiences interpret these signals?
+- What unintended messages might we be sending?
+</code></pre>
+<h3 id="norm-of-reciprocity"><div class="relative inline-block group cursor-pointer" data-heading-id="norm-of-reciprocity">Norm of reciprocity<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Norm of reciprocity" title="Link to section Norm of reciprocity"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The expectation that people will respond to positive actions with positive actions in return.</p>
+<p>When crafting communications or negotiations, ask the AI to consider reciprocal dynamics. People feel obligated to return favors.</p>
+<pre class="markdown-codeblock"><code>Design this interaction to leverage reciprocity:
+- What value can we provide first, before asking for anything?
+- How can we frame our request as mutual benefit?
+- What would make them want to help us in return?
+</code></pre>
+<h3 id="common-knowledge"><div class="relative inline-block group cursor-pointer" data-heading-id="common-knowledge">Common knowledge<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Common knowledge" title="Link to section Common knowledge"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>Information that is known by everyone in a group and everyone knows that everyone else knows it.</p>
+<p>Information that everyone knows everyone else knows. Use this to understand shared assumptions and communication efficiency.</p>
+<pre class="markdown-codeblock"><code>What can we assume everyone in this audience already knows?
+What shared context can we build upon without explaining?
+What "common knowledge" might actually not be common?
+</code></pre>
+<h3 id="tribalism"><div class="relative inline-block group cursor-pointer" data-heading-id="tribalism">Tribalism<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Tribalism" title="Link to section Tribalism"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The tendency for people to be loyal to their social group above all else.</p>
+<p>People are loyal to their in-group above all else. Consider group identity when crafting messages or building communities.</p>
+<pre class="markdown-codeblock"><code>How can we make our audience feel like insiders?
+What shared identity or common enemy unites them?
+How do we avoid triggering out-group resistance?
+</code></pre>
+<h2 id="learning-and-adaptation"><div class="relative inline-block group cursor-pointer" data-heading-id="learning-and-adaptation">Learning and adaptation<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Learning and adaptation" title="Link to section Learning and adaptation"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<h3 id="classical-conditioning"><div class="relative inline-block group cursor-pointer" data-heading-id="classical-conditioning">Classical conditioning<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Classical conditioning" title="Link to section Classical conditioning"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A learning method where a neutral stimulus becomes associated with a natural response through repeated pairing.</p>
+<p>Use this to understand how to create automatic responses or habits. When prompting about behavior change, ask the AI to identify triggers and rewards that can create desired patterns.</p>
+<pre class="markdown-codeblock"><code>Design a habit formation system where [trigger] automatically leads to [desired behavior].
+What rewards can reinforce this loop until it becomes automatic?
+</code></pre>
+<h3 id="operant-conditioning"><div class="relative inline-block group cursor-pointer" data-heading-id="operant-conditioning">Operant conditioning<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Operant conditioning" title="Link to section Operant conditioning"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A learning process where behaviors are modified by their consequences (rewards or punishments).</p>
+<p>Behaviors followed by rewards increase, those followed by punishment decrease. Use this for habit formation and behavior modification prompts.</p>
+<pre class="markdown-codeblock"><code>What immediate positive feedback can reinforce this behavior?
+How can we make the reward feel connected to the action?
+What negative consequences naturally discourage the wrong behavior?
+</code></pre>
+<h3 id="normal-distribution"><div class="relative inline-block group cursor-pointer" data-heading-id="normal-distribution">Normal distribution<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Normal distribution" title="Link to section Normal distribution"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>A statistical concept where most values cluster around the average with fewer extreme cases.</p>
+<p>Most outcomes cluster around the average with fewer extreme cases. Use this for risk assessment and expectation setting.</p>
+<pre class="markdown-codeblock"><code>What's the most likely outcome here?
+What's the range of probable results?
+How should we prepare for the extreme cases on either end?
+</code></pre>
+<h3 id="redundancy"><div class="relative inline-block group cursor-pointer" data-heading-id="redundancy">Redundancy<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Redundancy" title="Link to section Redundancy"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The duplication of critical components to increase system reliability.</p>
+<p>Critical systems need backups. Apply this to any important process or dependency.</p>
+<pre class="markdown-codeblock"><code>What are the single points of failure in this approach?
+How can we build in redundancy for the most critical components?
+What backup systems do we need?
+</code></pre>
+<h3 id="scarcity"><div class="relative inline-block group cursor-pointer" data-heading-id="scarcity">Scarcity<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section Scarcity" title="Link to section Scarcity"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h3>
+<p>The limited availability of a resource, which may increase its perceived value.</p>
+<p>Limited availability increases perceived value. Use this in marketing, prioritization, and resource allocation contexts.</p>
+<pre class="markdown-codeblock"><code>How can we highlight the limited nature of this opportunity?
+What constraints create natural scarcity?
+How do we communicate urgency without being manipulative?
+</code></pre>
+<h2 id="how-to-apply-these-models"><div class="relative inline-block group cursor-pointer" data-heading-id="how-to-apply-these-models">How to apply these models<span class="absolute right-full top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 pr-3" aria-label="Link to section How to apply these models" title="Link to section How to apply these models"><span class="text-muted-foreground hover:text-foreground w-6 rounded-md hidden sm:flex items-center justify-center h-6 border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-current"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div></h2>
+<p><strong>Combine multiple models</strong>: The most effective prompts often weave together 2-3 models. For example, use backward chaining + margin of safety + incentive analysis for strategic planning prompts.</p>
+<p><strong>Make model usage explicit</strong>: Tell the AI which frameworks to use: "Apply game theory and loss aversion to analyze this competitive situation."</p>
+<p><strong>Use models to check reasoning</strong>: Ask the AI to explain its logic through specific model lenses to verify its thinking.</p>
+<p><strong>Practice model recognition</strong>: Learn to spot when mental models would improve your prompts rather than applying them randomly.</p>
+<p>Mental models are thinking tools, not rigid rules. The key is conscious application based on your specific context and desired outcome.</p>
+<hr>
+<p><em>References: <a href="https://nesslabs.com/mental-models">30 mental models to add to your thinking toolbox</a> and <a href="https://fs.blog/%20mental%20models/">Mental Models: The Best Way to Make Intelligent Decisions</a></em></p>
+
+<script>
+  // Wrap every pre.markdown-codeblock in a .code-wrapper and add a copy button
+  document.querySelectorAll('pre.markdown-codeblock').forEach(function(pre) {
+    var wrapper = document.createElement('div');
+    wrapper.className = 'code-wrapper';
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.setAttribute('aria-label', 'Copy code');
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copy';
+    wrapper.appendChild(btn);
+
+    btn.addEventListener('click', function() {
+      var code = pre.querySelector('code');
+      var text = code ? code.innerText : pre.innerText;
+      navigator.clipboard.writeText(text).then(function() {
+        btn.classList.add('copied');
+        btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Copied!';
+        setTimeout(function() {
+          btn.classList.remove('copied');
+          btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copy';
+        }, 2000);
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
