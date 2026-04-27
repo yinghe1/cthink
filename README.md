@@ -16,13 +16,13 @@ If the first answer doesn't satisfy, reply `/cthink more` to get 3 more models f
 **User-level (available in every project):**
 
 ```bash
-git clone https://github.com/<your-fork>/cthink ~/.claude/skills/cthink
+git clone https://github.com/yinghe1/cthink.git ~/.claude/skills/cthink
 ```
 
 **Project-level (only in this repo):**
 
 ```bash
-git clone https://github.com/<your-fork>/cthink ./.claude/skills/cthink
+git clone https://github.com/yinghe1/cthink.git ./.claude/skills/cthink
 ```
 
 That's it. Open Claude Code in that project and type `/cthink <your question>`.
