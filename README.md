@@ -7,6 +7,10 @@ This skill dynamically chooses from [30 mental model](https://yinghe1.github.io/
 
 If the first answer doesn't satisfy, reply `/cthink more` to get 3 more models from a different angle.
 
+Here are more for thoughts:
+- [Bayesian Models Of Cognition](https://yinghe1.github.io/aishare/share/book/bayesian_models_of_cognition.html)
+- [Hidden Order: How Adaptation Builds Complexity](https://yinghe1.github.io/aishare/share/book/hidden_order.html)
+
 ---
 
 ## Install
